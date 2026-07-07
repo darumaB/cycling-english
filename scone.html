@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Cycling English</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;0,900;1,300&family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0f14; --surface:#13161e; --surface2:#1a1e2a; --border:#252a38;
+    --accent:#e8c547; --accent2:#5b8cff;
+    --hard:#ff6b6b; --hard-bg:rgba(255,107,107,0.12);
+    --phrase:#e8c547; --phrase-bg:rgba(232,197,71,0.12);
+    --key:#4ecdc4; --key-bg:rgba(78,205,196,0.12);
+    --text:#e8e4d9; --text-dim:#7a7f8e; --text-muted:#454a58;
+    --radius:14px; --player-h:150px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;overflow-x:hidden;}
+  header{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 18px 10px;}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .logo-title{font-family:'Fraunces',serif;font-size:19px;font-weight:900;color:var(--accent);letter-spacing:-0.5px;}
+  .duration-badge{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--text-dim);}
+  .pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+  .pills::-webkit-scrollbar{display:none;}
+  .stat-pill{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--text-dim);white-space:nowrap;flex-shrink:0;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+  .dot.blue{background:var(--accent2);} .dot.teal{background:var(--key);}
+  .tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);}
+  .tab-btn{flex:1;padding:13px 0;font-family:'DM Mono',monospace;font-size:12px;color:var(--text-dim);background:transparent;border:none;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .tab-btn .badge{background:var(--accent);color:#0d0f14;border-radius:10px;padding:1px 6px;font-size:10px;font-weight:700;min-width:18px;text-align:center;}
+  .toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface);}
+  .legend-chip{padding:6px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;text-align:center;}
+  .chip-hard  {background:var(--hard-bg);  color:var(--hard);  border:1px solid rgba(255,107,107,0.35);}
+  .chip-phrase{background:var(--phrase-bg); color:var(--phrase);border:1px solid rgba(232,197,71,0.35);}
+  .chip-key   {background:var(--key-bg);   color:var(--key);   border:1px solid rgba(78,205,196,0.35);}
+  .jp-toggle{margin-left:auto;display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 12px;cursor:pointer;font-size:11px;color:var(--text-dim);white-space:nowrap;transition:all 0.15s;flex-shrink:0;}
+  .jp-toggle.on{border-color:var(--accent2);color:var(--accent2);background:rgba(91,140,255,0.08);}
+  .jp-toggle .toggle-dot{width:8px;height:8px;border-radius:50%;background:var(--text-muted);transition:background 0.15s;}
+  .jp-toggle.on .toggle-dot{background:var(--accent2);}
+  .view{display:none;} .view.active{display:block;}
+  main{padding:20px 18px calc(var(--player-h) + 24px);}
+  .script-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:var(--text);margin-bottom:16px;line-height:1.4;}
+  .script-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;}
+  .sent-block{padding:10px 0;border-bottom:1px solid var(--border);}
+  .sent-block:last-child{border-bottom:none;}
+  .en-line{font-family:'Fraunces',serif;font-size:16px;font-weight:300;color:var(--text);line-height:2.2;}
+  .jp-line{font-family:'Noto Sans JP',sans-serif;font-size:13px;color:var(--text-dim);line-height:1.7;margin-top:4px;padding:6px 10px;background:rgba(91,140,255,0.05);border-left:2px solid rgba(91,140,255,0.25);border-radius:0 6px 6px 0;display:none;}
+  .jp-line.show{display:block;}
+  .sentence{transition:background 0.3s;border-radius:6px;padding:2px 4px;margin:-2px -4px;}
+  .sentence.active{background:rgba(232,197,71,0.08);}
+  .hl{border-radius:5px;padding:1px 5px;cursor:pointer;font-weight:600;transition:filter 0.15s,transform 0.1s;display:inline;}
+  .hl-hard  {background:var(--hard-bg);  color:var(--hard);  border-bottom:2px solid var(--hard);}
+  .hl-phrase{background:var(--phrase-bg); color:var(--phrase);border-bottom:2px solid var(--phrase);}
+  .hl-key   {background:var(--key-bg);   color:var(--key);   border-bottom:2px solid var(--key);}
+  .hl:active{filter:brightness(1.25);transform:scale(0.97);}
+  .hl.bookmarked{outline:2px solid rgba(255,255,255,0.22);}
+  .stats-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .stats-chip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:11px;color:var(--text-dim);display:flex;flex-direction:column;gap:2px;flex:1;min-width:70px;}
+  .stats-chip .val{font-size:14px;font-weight:600;}
+  .stats-chip .val.hard{color:var(--hard);} .stats-chip .val.phrase{color:var(--phrase);} .stats-chip .val.key{color:var(--key);}
+  .wordbook-view{padding:16px 18px calc(var(--player-h)+24px);}
+  .wordbook-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .wordbook-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:var(--text);}
+  .wordbook-clear{font-size:11px;color:var(--text-muted);background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer;font-family:'DM Mono',monospace;}
+  .wordbook-empty{text-align:center;padding:60px 20px;color:var(--text-muted);font-size:13px;line-height:2;}
+  .wordbook-empty .icon{font-size:36px;margin-bottom:12px;}
+  .wb-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;animation:card-in 0.2s ease;}
+  @keyframes card-in{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .wb-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .wb-word{font-family:'Fraunces',serif;font-size:18px;font-weight:700;margin-bottom:3px;}
+  .wb-phonetic{font-size:11px;color:var(--text-dim);margin-bottom:6px;}
+  .wb-meaning{font-family:'Noto Sans JP',sans-serif;font-size:13px;color:var(--text-dim);line-height:1.7;}
+  .wb-remove{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
+  .player{position:fixed;bottom:0;left:0;right:0;z-index:60;background:var(--surface);border-top:1px solid var(--border);padding:14px 18px 20px;height:var(--player-h);}
+  .progress-bar{width:100%;height:3px;background:var(--border);border-radius:2px;margin-bottom:14px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width 0.4s linear;}
+  .player-controls{display:flex;align-items:center;gap:10px;}
+  .play-btn{width:54px;height:54px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform 0.15s;box-shadow:0 4px 20px rgba(232,197,71,0.3);}
+  .play-btn:active{transform:scale(0.93);} .play-btn svg{color:#0d0f14;}
+  .speed-group{display:flex;gap:6px;flex:1;}
+  .speed-btn{flex:1;padding:10px 0;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;transition:all 0.15s;min-height:44px;}
+  .speed-btn.active{background:var(--accent);color:#0d0f14;border-color:var(--accent);font-weight:700;}
+  .repeat-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;}
+  .repeat-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(232,197,71,0.1);}
+  .waveform-mini{display:flex;align-items:center;gap:2px;height:28px;flex-shrink:0;}
+  .wave-bar{width:3px;border-radius:2px;background:var(--accent);opacity:0.4;animation:wave-idle 1.6s ease-in-out infinite;}
+  .wave-bar.playing{opacity:0.9;animation:wave-play 0.4s ease-in-out infinite alternate;}
+  @keyframes wave-idle{0%,100%{transform:scaleY(1);opacity:0.3;}50%{transform:scaleY(1.5);opacity:0.55;}}
+  @keyframes wave-play{0%{transform:scaleY(0.3);}100%{transform:scaleY(1);}}
+  .popup-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:200;align-items:flex-end;backdrop-filter:blur(4px);}
+  .popup-overlay.show{display:flex;}
+  .popup{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:0 20px 36px;width:100%;max-height:82vh;overflow-y:auto;animation:slide-up 0.28s cubic-bezier(0.34,1.3,0.64,1);}
+  @keyframes slide-up{from{transform:translateY(100%);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .popup-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:14px auto 16px;}
+  .popup-type{margin-bottom:8px;}
+  .popup-word-row{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .popup-word{font-family:'Fraunces',serif;font-size:24px;font-weight:900;letter-spacing:-0.5px;flex:1;}
+  .popup-phonetic{font-size:13px;color:var(--text-dim);margin-bottom:12px;}
+  .popup-divider{height:1px;background:var(--border);margin:12px 0;}
+  .popup-section-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+  .popup-meaning{font-family:'Noto Sans JP',sans-serif;font-size:14px;color:var(--text);margin-bottom:12px;line-height:1.9;}
+  .popup-example{background:var(--surface2);border-left:3px solid var(--border);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:var(--text-dim);font-style:italic;line-height:1.7;margin-bottom:12px;}
+  .popup-tip{background:rgba(91,140,255,0.08);border:1px solid rgba(91,140,255,0.2);border-radius:10px;padding:12px;font-size:13px;color:var(--accent2);font-family:'Noto Sans JP',sans-serif;line-height:1.8;}
+  .popup-actions{display:flex;gap:10px;margin-bottom:14px;}
+  .word-speak-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;}
+  .word-speak-btn.speaking{border-color:var(--accent);color:var(--accent);background:rgba(232,197,71,0.1);}
+  .bookmark-btn{flex:1;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;display:flex;align-items:center;justify-content:center;gap:7px;transition:all 0.15s;}
+  .bookmark-btn.saved{border-color:var(--accent);color:var(--accent);background:rgba(232,197,71,0.1);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo-title">🥐 Cycling English</div>
+    <!-- ▼ スクリプトに合わせて変更 -->
+    <div class="duration-badge">⏱ ~60 sec</div>
+  </div>
+  <div class="pills">
+    <!-- ▼ スクリプトに合わせて変更 -->
+    <div class="stat-pill"><span class="dot"></span>難単語</div>
+    <div class="stat-pill"><span class="dot blue"></span>重要フレーズ</div>
+    <div class="stat-pill"><span class="dot teal"></span>キーワード</div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('script',this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1v5h5l-5-5z"/></svg>
+    スクリプト
+  </button>
+  <button class="tab-btn" id="wbTabBtn" onclick="switchTab('wordbook',this)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+    単語帳
+    <span class="badge" id="wbBadge" style="display:none">0</span>
+  </button>
+</div>
+
+<div class="toolbar" id="toolbar">
+  <div class="legend-chip chip-hard">難単語</div>
+  <div class="legend-chip chip-phrase">重要フレーズ</div>
+  <div class="legend-chip chip-key">キーワード</div>
+  <div class="jp-toggle" id="jpToggle" onclick="toggleJP()">
+    <div class="toggle-dot"></div>
+    日本語訳
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SCRIPT VIEW — ここをスクリプト2の内容に書き換える            -->
+<!-- ============================================================ -->
+<div class="view active" id="scriptView">
+<main>
+  <!-- ▼ タイトルを変更 -->
+  <div class="script-title">"My Hobby: The Art of a Perfectly Messy Scone"</div>
+  <div class="script-card" id="scriptCard">
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s1">
+        My hobby is / baking <span class="hl hl-key" data-id="scones">scones</span> / and enjoying them / with a cup of tea.
+      </span></div>
+      <div class="jp-line" id="jp-s1">私の趣味は、スコーンを焼いて紅茶と一緒に楽しむことです。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s2">
+        Last Saturday, / I baked a <span class="hl hl-hard" data-id="batch">batch</span> of plain scones, / just like I always do.
+      </span></div>
+      <div class="jp-line" id="jp-s2">先週の土曜日、いつものようにプレーンスコーンを一焼き分作りました。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s3">
+        I love tea so much / that I always think, / <span class="hl hl-phrase" data-id="tea-needs-scone">"Tea needs a scone."</span>
+      </span></div>
+      <div class="jp-line" id="jp-s3">紅茶が大好きすぎて、いつも「紅茶にはスコーンが必要だ」と思ってしまいます。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s4">
+        The secret to a perfect scone / is being <span class="hl hl-hard" data-id="messy">messy</span> <span class="hl hl-phrase" data-id="on-purpose">on purpose</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s4">完璧なスコーンの秘訣は、わざと雑に作ることです。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s5">
+        The rougher you mix the <span class="hl hl-key" data-id="dough">dough</span>, / the more it <span class="hl hl-hard" data-id="splits-open">splits open</span> on top / when it bakes.
+      </span></div>
+      <div class="jp-line" id="jp-s5">生地を雑に混ぜれば混ぜるほど、焼いたときに上面がぱっくり割れます。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s6">
+        We call this a <span class="hl hl-key" data-id="belly-crack">"belly crack,"</span> / and it's the sign / of a truly great scone.
+      </span></div>
+      <div class="jp-line" id="jp-s6">これを「腹割れ」と呼び、本当に美味しいスコーンの証です。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s7">
+        Once, / I carefully <span class="hl hl-hard" data-id="kneaded">kneaded</span> and rolled out the dough, / <span class="hl hl-phrase" data-id="taking-my-time">taking my time</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s7">あるとき、丁寧に生地をこねて伸ばして、時間をかけて作りました。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s8">
+        That batch came out of the oven / without any crack at all, / and <span class="hl hl-hard" data-id="honestly">honestly</span>, / I felt a little <span class="hl hl-hard" data-id="disappointed">disappointed</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s8">そのスコーンはオーブンから出したとき、まったく割れていなくて、正直ちょっとがっかりしました。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s9">
+        A scone without a crack / tends to be <span class="hl hl-hard" data-id="dense">dense</span> and heavy / inside.
+      </span></div>
+      <div class="jp-line" id="jp-s9">腹割れしていないスコーンは、中がみっちりして重たい感じになりがちです。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s10">
+        But a scone with a nice crack / turns out light and <span class="hl hl-hard" data-id="fluffy">fluffy</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s10">でも腹割れしたスコーンは、中が軽くてふんわりします。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s11">
+        These days, / I bake scones / <span class="hl hl-phrase" data-id="once-or-twice-a-week">once or twice a week</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s11">最近は週に1、2回スコーンを焼いています。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s12">
+        My favorite way to eat one / is <span class="hl hl-phrase" data-id="piled-high-with">piled high with</span> cream cheese / and <span class="hl hl-hard" data-id="drizzled">drizzled</span> with <span class="hl hl-key" data-id="maple-syrup">maple syrup</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s12">一番好きな食べ方は、たっぷりのクリームチーズをのせて、メープルシロップをかけることです。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s13">
+        Paired with a hot cup of tea, / it's <span class="hl hl-phrase" data-id="pure-happiness">pure happiness</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s13">熱い紅茶と合わせると、まさに幸せです。</div>
+    </div>
+
+    <div class="sent-block">
+      <div class="en-line"><span class="sentence" id="s14">
+        Next, / I want to try making <span class="hl hl-key" data-id="clotted-cream">clotted cream</span> / <span class="hl hl-phrase" data-id="from-scratch">from scratch</span>.
+      </span></div>
+      <div class="jp-line" id="jp-s14">次は、クロテッドクリームも一から手作りしてみたいです。</div>
+    </div>
+
+  </div>
+  <div class="stats-row">
+    <div class="stats-chip"><span class="val">≈184</span><span>総単語数</span></div>
+    <div class="stats-chip"><span class="val hard">9語</span><span>難単語</span></div>
+    <div class="stats-chip"><span class="val phrase">7個</span><span>重要フレーズ</span></div>
+    <div class="stats-chip"><span class="val key">5語</span><span>キーワード</span></div>
+  </div>
+</main>
+</div>
+<!-- ============================================================ -->
+
+<div class="view" id="wordbookView">
+<div class="wordbook-view">
+  <div class="wordbook-header">
+    <div class="wordbook-title">📖 単語帳（共通）</div>
+    <button class="wordbook-clear" onclick="clearWordbook()">すべて削除</button>
+  </div>
+  <div id="wordbookList"></div>
+</div>
+</div>
+
+<div class="player">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="player-controls">
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">
+      <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+        <path id="playPath" d="M8 5v14l11-7z"/>
+      </svg>
+    </button>
+    <div class="speed-group">
+      <button class="speed-btn" onclick="setSpeed(0.7,this)">×0.7</button>
+      <button class="speed-btn active" onclick="setSpeed(1.0,this)">×1.0</button>
+      <button class="speed-btn" onclick="setSpeed(1.3,this)">×1.3</button>
+    </div>
+    <button class="repeat-btn" id="repeatBtn" onclick="toggleRepeat()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+        <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+      </svg>
+    </button>
+    <div class="waveform-mini" id="waveform"></div>
+  </div>
+</div>
+
+<div class="popup-overlay" id="popupOverlay" onclick="closePopupOutside(event)">
+  <div class="popup" id="popup">
+    <div class="popup-handle"></div>
+    <div class="popup-type" id="popupType"></div>
+    <div class="popup-word-row">
+      <div class="popup-word" id="popupWord"></div>
+    </div>
+    <div class="popup-phonetic" id="popupPhonetic"></div>
+    <div class="popup-actions">
+      <button class="word-speak-btn" id="wordSpeakBtn" onclick="speakWord()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+      </button>
+      <button class="bookmark-btn" id="bookmarkBtn" onclick="toggleBookmark()">
+        <svg id="bookmarkIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span id="bookmarkLabel">単語帳に追加</span>
+      </button>
+    </div>
+    <div class="popup-divider"></div>
+    <div class="popup-section-title">意味・解説</div>
+    <div class="popup-meaning" id="popupMeaning"></div>
+    <div class="popup-section-title">例文</div>
+    <div class="popup-example" id="popupExample"></div>
+    <div class="popup-tip" id="popupTip"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ▼▼▼ wordData: ここに単語データを追加する ▼▼▼
+// ============================================================
+const wordData = {
+  'all-affect':    {type:'phrase', typeLabel:'重要フレーズ', word:'all affect the taste', phonetic:'', meaning:'すべてが味に影響する。affect は「影響を与える」という動詞。effect（影響・効果）と混同しやすいが、affect は動詞、effect は名詞として使うことがほとんど。', example:'"The water temperature, grind size, and pour speed all affect the taste."', tip:'💡 affect（動詞）とeffect（名詞）の区別はよく間違える英語の定番。"affect the taste" → "have an effect on the taste" と言い換えられる。'},
+  'anxious':        { type:'hard',   typeLabel:'難単語',       word:'anxious', phonetic:'/ˈæŋkʃəs/', meaning:'不安な・心配している（形容詞）。nervous（緊張している）より少し深刻なトーン。be anxious about ～ で「〜について不安に思う」という使い方をする。', example:'"I\'m anxious about whether I can finish the 1,200-kilometer ride."', tip:'💡 発音が難しい！「アン-クシャス」のようにng音が入る。x が /kʃ/ と発音されるのがポイント。' },
+  'aroma':         {type:'hard',   typeLabel:'難単語',       word:'aroma', phonetic:'/əˈroʊmə/', meaning:'香り・芳香（名詞）。smell より上品で心地よい「香り」を指す。コーヒー・ワイン・料理などの「いい香り」に使う。aroma therapy（アロマセラピー）でもおなじみ。', example:'"The rich aroma of freshly ground coffee fills the whole kitchen."', tip:'💡 smell は中立的、aroma は良い香り、fragrance は花や香水の香りというニュアンスの違いがある。'},
+  'batch': { type:'hard', typeLabel:'難単語', word:'batch', phonetic:'/bætʃ/', meaning:'一回分・ひとまとまり（名詞）。オーブンで一度に焼く分量や、まとめて作る量を指す。パン・クッキー・スコーンなど「焼き菓子を作る単位」としてよく使われる。', example:'"I baked a batch of cookies for the party."', tip:'💡 a batch of ～ で「〜ひとまとめ分」。in batches（少しずつ分けて）という表現もよく使う。' },
+  'belly-crack': { type:'key', typeLabel:'キーワード', word:'"belly crack"', phonetic:'', meaning:'「腹割れ」を表す造語。スコーンの上面が焼くときに横に裂けて開く様子を、お腹が割れることになぞらえた言い方。ベーカリー用語では単に crack や split top と呼ぶことが多いが、ここでは親しみを込めた自分なりの表現として使っている。', example:'"A good scone should have a nice belly crack on top."', tip:'💡 what I call ～（自分が〜と呼んでいるもの）を前に付けると、自作の造語だとより自然に伝えられる。' },
+  'bitterness':    {type:'hard',   typeLabel:'難単語',       word:'bitterness', phonetic:'/ˈbɪtərnɪs/', meaning:'苦み・苦さ（名詞）。bitter（苦い）の名詞形。コーヒーの「えぐみ・雑味」を指すことも多い。感情的には「苦々しさ・恨み」という意味にもなる。', example:'"Proper extraction reduces bitterness and highlights the natural sweetness of the beans."', tip:'💡 bitter は「苦い」という味覚以外に、"a bitter experience（つらい経験）" のように感情的な文脈でも使える多義語。'},
+  'break':          { type:'hard',   typeLabel:'難単語',       word:'break (this cycle)', phonetic:'/breɪk/', meaning:'断ち切る・壊す（動詞）。物理的に「壊す」という意味だけでなく、「悪い習慣・パターン・サイクルを断ち切る」という比喩的な使い方もする。break the cycle / break the pattern がその典型。', example:'"To break the cycle, I need to change something fundamental."', tip:'💡 break free from（〜から脱け出す）、break a habit（習慣を断ち切る）など「断ち切る」表現はよく使う。' },
+  'brewing':       {type:'key',    typeLabel:'キーワード',   word:'brewing coffee', phonetic:'/ˈbruːɪŋ/', meaning:'コーヒーを淹れること（動詞 brew の -ing 形）。brew は「醸造する・じっくり作る」という意味。お茶やビールを作ることにも使う。brewing coffee で「コーヒーを淹れること」。', example:'"I spend about 10 minutes brewing coffee every morning."', tip:'💡 brew は「じっくり時間をかけて作る」ニュアンス。"a cup of brewed coffee（淹れたてのコーヒー）" という表現も覚えておこう。'},
+  'brutally':       { type:'hard',   typeLabel:'難単語',       word:'brutally', phonetic:'/ˈbruːtəli/', meaning:'容赦なく・残酷なほど（副詞）。brutal（ひどい・過酷な）の副詞形。brutally hot で「容赦ないほどの猛暑」。感情を強調するときに使う。', example:'"The summer has been brutally hot, making outdoor exercise nearly impossible."', tip:'💡 brutally honest（ズバリ正直に）、brutally tough（容赦なく厳しい）など幅広く使える強調副詞。' },
+  'carry':          { type:'hard',   typeLabel:'難単語',       word:'carry the workload', phonetic:'/ˈkæri/', meaning:'（責任・負担を）担う・背負う（動詞）。物を「運ぶ」という基本的な意味から、責任や負担を「引き受ける」という比喩的な使い方をする。carry the weight（重荷を背負う）も同様。', example:'"As a senior employee, she carries the heaviest workload in the team."', tip:'💡 carry はとても多義語。carry out（実行する）、carry on（続ける）など様々な句動詞がある。' },
+  'central':        { type:'phrase',  typeLabel:'重要フレーズ', word:'make cycling a central part of my life', phonetic:'/ˈsɛntrəl/', meaning:'〜を生活の中心に置く。make A B（AをBにする）という第5文型の構文。central は「中心的な・核心となる」という意味で、「ついでにやること」ではなく「人生の軸にしたい」という強い意志を表す。', example:'"I want to make exercise a central part of my daily routine."', tip:'💡 make it a priority（優先事項にする）、make it a habit（習慣にする）など類似表現と一緒に覚えよう。' },
+  'central-word':   { type:'hard',   typeLabel:'難単語',       word:'central', phonetic:'/ˈsɛntrəl/', meaning:'中心的な・核心となる（形容詞）。center（中心）の形容詞形。「最も重要な位置にある」という意味。a central role（中心的な役割）、central to ～（〜の核心をなす）のように使う。', example:'"Sleep is central to good athletic performance."', tip:'💡 "centrally located（中心部に位置する）" のように副詞 centrally も使いやすい。' },
+  'challenge':      { type:'hard',   typeLabel:'難単語',       word:'challenge', phonetic:'/ˈtʃælɪndʒ/', meaning:'課題・困難・挑戦（名詞）。「乗り越えなければならない困難」や「挑戦すべき目標」を意味する。日本語の「チャレンジ」とほぼ同じ感覚で使える便利な言葉。', example:'"The biggest challenge is finding time to train every day."', tip:'💡 動詞としても使える。"This challenges me（これは私に挑戦をつきつける）" のように。' },
+  'climate-change': { type:'hard',   typeLabel:'難単語',       word:'climate change', phonetic:'/ˈklaɪmət tʃeɪndʒ/', meaning:'気候変動（名詞）。climate は「気候」、change は「変化」。地球温暖化（global warming）より広い概念で、気温・降水量・季節などの気候全体の変化を指す。現代英語では global warming より climate change の方が一般的。', example:'"Due to climate change, the comfortable cycling season is getting shorter."', tip:'💡 due to ～（〜が原因で）は原因・理由を述べるフォーマルな表現。because of ～ と置き換えられる。' },
+  'climb':          { type:'hard',   typeLabel:'難単語',       word:'climb', phonetic:'/klaɪm/', meaning:'登ること・峠（名詞）。動詞は「登る」。サイクリングでは「坂道・峠を登ること」を climb と言い、名詞でも「（その）登り坂・峠」を指す。', example:'"The final climb before the summit was the most challenging part."', tip:'💡 climber（ヒルクライマー）、climbing（ヒルクライム）など関連語も覚えておこう。' },
+  'clotted-cream': { type:'key', typeLabel:'キーワード', word:'clotted cream', phonetic:'/ˈklɒtɪd kriːm/', meaning:'クロテッドクリーム（名詞）。牛乳をゆっくり加熱して表面にできた濃厚なクリームをすくい取ったもの。イギリスの伝統的なスコーンのお供として有名。', example:'"In England, scones are traditionally served with clotted cream and jam."', tip:'💡 clot は「（血液などが）凝固する」という意味の動詞。生クリームより脂肪分が高く、とても濃厚。' },
+  'comandante':    {type:'key',    typeLabel:'キーワード',   word:'Comandante', phonetic:'/koˌmɑːndɑːnte/', meaning:'コマンダンテ。ドイツ製の高性能ハンドコーヒーミル（手動グラインダー）のブランド名。コーヒー愛好家の間で「究極のハンドミル」として知られる。均一な挽き目と耐久性が特徴。', example:'"The Comandante grinder is known for its exceptional precision and build quality."', tip:'💡 スピーチで固有名詞（ブランド名）を使うと、具体性と信頼性が増す。説明なしで使えるほど有名な器具。'},
+  'comfortable':    { type:'hard',   typeLabel:'難単語',       word:'comfortable', phonetic:'/ˈkʌmftəbl/', meaning:'快適な・心地よい（形容詞）。comfort（快適さ）の形容詞形。気温・環境・気持ちなど幅広く使える。日本語の「コンフォータブル」と同じ。', example:'"The comfortable temperature for cycling is between 15 and 25 degrees."', tip:'💡 発音は「カムフ(タ)ブル」と3〜4音節。"comfortably（副詞）" も覚えておくと便利。' },
+  'completed':      { type:'phrase',  typeLabel:'重要フレーズ', word:'I actually completed it once before', phonetic:'', meaning:'「実は以前に一度完走したことがある」。actually は「実は・実際に」という意味で、リスナーが予想しなかった事実を伝えるときに使う副詞。スピーチで聞き手の注意を引く効果がある。', example:'"I actually completed the race once before, but it was extremely tough."', tip:'💡 actually はフォーマルに「実際のところ」を伝える便利な副詞。日本語の「実は〜」に相当する。' },
+  'completed-word': { type:'hard',   typeLabel:'難単語',       word:'completed', phonetic:'/kəmˈpliːtɪd/', meaning:'完成させた・完走した・やり遂げた（動詞 complete の過去形）。単に「終わった」(finished) より「最後まできちんとやり遂げた」という達成感のニュアンスがある。', example:'"She completed the marathon in under four hours."', tip:'💡 complete は「完全な」という形容詞でもある。"a complete beginner（全くの初心者）"のように使う。' },
+  'consistent':     { type:'key',    typeLabel:'キーワード',   word:'consistent training', phonetic:'/kənˈsɪstənt/', meaning:'継続的な・一貫したトレーニング。consistent は「ムラなく続ける」という意味で、regular（定期的な）より「習慣として安定している」ニュアンスが強い。', example:'"Consistent training is the key to improving endurance."', tip:'💡 consistency（名詞）も重要。"Consistency beats intensity（継続は強度に勝る）" という格言がある。' },
+  'constantly':    {type:'hard',   typeLabel:'難単語',       word:'constantly', phonetic:'/ˈkɒnstəntli/', meaning:'絶えず・常に（副詞）。constant（一定の・絶え間ない）の副詞形。always より「ずっと変化し続けている・休みなく続いている」ニュアンスが強い。', example:'"Coffee beans are constantly changing as they age after roasting."', tip:'💡 constantly は動きのある変化を強調する副詞。"The market is constantly evolving.（市場は絶えず変化している）" のようにビジネスでも使える。'},
+  'cuts-into':      { type:'hard',   typeLabel:'難単語',       word:'cuts into', phonetic:'/kʌts ˈɪntuː/', meaning:'〜を削る・〜に食い込む（句動詞）。cut into ～ で「〜の時間や量を減らす・侵食する」という意味。ナイフで切り込むイメージから、「取り分を削る」ニュアンスになった。', example:'"Social media cuts into your study time if you\'re not careful."', tip:'💡 "It cuts into my free time（自由時間が削られる）"のように幅広く使える便利な表現。' },
+  'decline':        { type:'hard',   typeLabel:'難単語',       word:'decline', phonetic:'/dɪˈklaɪn/', meaning:'低下する・下がる（動詞）。能力、体力、数値などが「減っていく・悪化していく」こと。断る、という意味でも使うが、ここでは「低下する」の意味。', example:'"Athletic performance tends to decline without regular exercise."', tip:'💡 反対語は improve（向上する）。"Sales are declining.（売上が落ちている）" のようにビジネスでもよく使う。' },
+  'delicious':     {type:'hard',   typeLabel:'難単語',       word:'delicious', phonetic:'/dɪˈlɪʃəs/', meaning:'とても美味しい（形容詞）。good より強い「格別においしい」という表現。日本語の「おいしい」より一段階上の感動を表す。tasty より丁寧でフォーマルな印象。', example:'"This coffee is absolutely delicious — what beans did you use?"', tip:'💡 発音は「デリシャス」。感嘆詞的に "Delicious!" と一言で言うだけでも十分伝わる。美食番組などでよく聞く表現。'},
+  'demanding':      { type:'hard',   typeLabel:'難単語',       word:'demanding', phonetic:'/dɪˈmɑːndɪŋ/', meaning:'要求の多い・負担の大きい（形容詞）。demand（要求する）の形容詞形。hard や tough より「エネルギーや時間をたくさん奪われる」ニュアンスが強い。仕事・人・状況などに使える。', example:'"My job is extremely demanding — I often work until midnight."', tip:'💡 physically demanding（体力的にきつい）、mentally demanding（精神的にきつい）という組み合わせもよく使う。' },
+  'demanding2':    {type:'hard',   typeLabel:'難単語',       word:'demanding', phonetic:'/dɪˈmɑːndɪŋ/', meaning:'要求の多い・負担の大きい（形容詞）。demand（要求する）の形容詞形。仕事・人・状況に使える。hard や difficult より「エネルギーや時間をたくさん奪われる」ニュアンスが強い。', example:'"Life can be incredibly demanding, which is why rest is so important."', tip:'💡 physically demanding（体力的にきつい）、mentally demanding（精神的にきつい）という組み合わせも覚えておこう。'},
+  'dense': { type:'hard', typeLabel:'難単語', word:'dense', phonetic:'/dɛns/', meaning:'密集した・詰まった（形容詞）。ここでは焼き菓子の中身が「ぎっしり詰まって重い」食感を表す。fluffy（ふわふわ）の反対のイメージ。', example:'"The bread turned out a little dense because I overmixed it."', tip:'💡 density（密度）は名詞形。人の性格に使うと「鈍い」という意味にもなるので注意。' },
+  'disappointed': { type:'hard', typeLabel:'難単語', word:'disappointed', phonetic:'/ˌdɪsəˈpɔɪntɪd/', meaning:'がっかりした・失望した（形容詞）。disappoint（失望させる）の過去分詞形。期待していた結果が得られなかったときの気持ちを表す。', example:'"I was disappointed when the cake didn\'t rise properly."', tip:'💡 disappointed（人の気持ち）と disappointing（がっかりさせるもの・こと）の使い分けに注意。' },
+  'dough': { type:'key', typeLabel:'キーワード', word:'dough', phonetic:'/doʊ/', meaning:'生地（名詞）。小麦粉に水分などを混ぜて練った、パンや焼き菓子のもとになるもの。発音は「ドウ」で、doe（雌鹿）と同じ音になる点に注意。', example:'"Knead the dough gently before shaping it."', tip:'💡 gh は発音しない。「ドウ」と伸ばして読むのがコツ。' },
+  'dripper':       {type:'hard',   typeLabel:'難単語',       word:'dripper', phonetic:'/ˈdrɪpər/', meaning:'ドリッパー（名詞）。コーヒーをドリップ（滴下）するための器具。drip（したたる・ぽたぽた落ちる）の名詞形 dripper。drip coffee（ドリップコーヒー）はアメリカでは一般的な表現。', example:'"Water poured slowly through the dripper creates a clean, smooth cup of coffee."', tip:'💡 drip は動詞・名詞として使える。"The faucet is dripping.（蛇口がぽたぽたしている）" のように日常でもよく使う。'},
+  'drizzled': { type:'hard', typeLabel:'難単語', word:'drizzled', phonetic:'/ˈdrɪzəld/', meaning:'（液体を）少しずつたらした（動詞 drizzle の過去形）。もともと「小雨が降る」という意味の動詞で、料理では「シロップやオイルを細く垂らしかける」ことを表す。', example:'"The dessert was drizzled with chocolate sauce."', tip:'💡 drizzle は名詞にもなり "a drizzle of honey（はちみつ少々）" のように使える。' },
+  'embrace':       {type:'hard',   typeLabel:'難単語',       word:'embrace', phonetic:'/ɪmˈbreɪs/', meaning:'受け入れる・喜んで受け容れる（動詞）。物理的には「抱きしめる」だが、比喩的に「（不確かなことや変化を）前向きに受け入れる」という意味でよく使われる。', example:'"I have learned to embrace the unpredictability of life."', tip:'💡 accept（受け入れる）より embrace の方が「積極的に・喜んで」受け入れるニュアンスが強い。embrace change（変化を受け入れる）はビジネスでも頻出。'},
+  'endurance':      { type:'hard',   typeLabel:'難単語',       word:'endurance', phonetic:'/ɪnˈdjʊərəns/', meaning:'持久力・耐久力（名詞）。長い時間や距離、苦しい状況に耐え続ける力のこと。体力的な意味だけでなく、精神的な粘り強さも含む。', example:'"Long-distance cycling requires both physical strength and endurance."', tip:'💡 endurance sports（持久系スポーツ）、endurance athlete（耐久系アスリート）など複合語として頻出。' },
+  'essentials':    {type:'hard',   typeLabel:'難単語',       word:'essentials', phonetic:'/ɪˈsɛnʃəlz/', meaning:'必需品・欠かせないもの（名詞・複数形）。essential は「本質的な・絶対に必要な」という形容詞で、その名詞複数形。「なければならないもの」のリストを指す。', example:'"Packing only the essentials makes travel much easier."', tip:'💡 essential は形容詞としても使える。"Sleep is essential for recovery.（睡眠は回復に不可欠）" のように。'},
+  'extract':       {type:'hard',   typeLabel:'難単語',       word:'extract', phonetic:'/ɪkˈstrækt/', meaning:'抽出する・引き出す（動詞）。コーヒーの文脈では「豆から成分を取り出す」こと。over-extraction（過抽出＝苦すぎ）、under-extraction（抽出不足＝薄い）のように使う。', example:'"A good grinder extracts only the best flavors from the coffee beans."', tip:'💡 extract は名詞としても使える。"vanilla extract（バニラエッセンス）" は料理でおなじみ。コーヒー用語としても重要。'},
+  'facing':         { type:'hard',   typeLabel:'難単語',       word:'facing', phonetic:'/ˈfeɪsɪŋ/', meaning:'直面している（動詞 face の -ing 形）。face a challenge / problem で「課題・問題に直面する」という意味。「顔を向ける」という原義から「向き合う」ニュアンスがある。', example:'"The challenge I\'m facing is more mental than physical."', tip:'💡 face up to ～ で「〜に勇気を持って向き合う」という表現にもなる。' },
+  'fitness':        { type:'hard',   typeLabel:'難単語',       word:'fitness', phonetic:'/ˈfɪtnɪs/', meaning:'体力・身体能力（名詞）。fit（体が健康な・引き締まった）の名詞形。運動能力全般の水準を指す。physical fitness で「体力」、fitness level で「体力レベル」。', example:'"My fitness has dropped because I haven\'t been training regularly."', tip:'💡 日本語の「フィットネス（ジム）」はこの語から。「体力・健康状態」という意味で使える。' },
+  'flavors':       {type:'hard',   typeLabel:'難単語',       word:'flavors', phonetic:'/ˈfleɪvərz/', meaning:'風味・フレーバー（名詞・複数形）。食べ物や飲み物の「味わい・香りを含む総合的な風味」を指す。flavor は単数形。アメリカ英語では flavor、イギリス英語では flavour とスペルが異なる。', example:'"Different brewing methods bring out different flavors in the same beans."', tip:'💡 flavor profile（風味のプロファイル）という表現もコーヒーの世界でよく使われる。flavorful（風味豊かな）という形容詞も覚えよう。'},
+  'fluffy': { type:'hard', typeLabel:'難単語', word:'fluffy', phonetic:'/ˈflʌfi/', meaning:'ふわふわの・ふんわりした（形容詞）。fluff（綿毛・軽くてやわらかいもの）から来た言葉。パンケーキやスコーンなど、軽い食感の焼き菓子を褒めるときによく使う。', example:'"These pancakes are so fluffy and light."', tip:'💡 fluffy は食べ物だけでなく、動物の毛やクッションなど「ふわふわしたもの全般」に使える便利な形容詞。' },
+  'freshness':     {type:'hard',   typeLabel:'難単語',       word:'freshness', phonetic:'/ˈfrɛʃnɪs/', meaning:'新鮮さ・鮮度（名詞）。fresh（新鮮な）の名詞形。コーヒーの文脈では「焙煎後の鮮度」を指す。焙煎直後から豆の状態は変化し続ける。', example:'"The freshness of the beans dramatically affects the flavor of the coffee."', tip:'💡 fresh には「新鮮な」だけでなく「爽やかな・元気な」という意味もある。"Feel fresh（爽やかに感じる）" のように使える。'},
+  'from-scratch': { type:'phrase', typeLabel:'重要フレーズ', word:'from scratch', phonetic:'', meaning:'ゼロから・一から（何も既製品を使わずに）。料理では「市販品に頼らず、材料から手作りする」という意味でよく使われる。', example:'"I want to learn how to make bread from scratch."', tip:'💡 make ～ from scratch は「〜を一から手作りする」の定番表現。cooking関連の会話で頻出。' },
+  'function':       { type:'hard',   typeLabel:'難単語',       word:'function', phonetic:'/ˈfʌŋkʃən/', meaning:'機能する・正常に動く（動詞）。機械や体が「ちゃんと動く・機能を果たす」こと。"to function in the morning" で「朝にきちんと動ける（頭が働く）」という意味になる。', example:'"I can\'t function properly without at least seven hours of sleep."', tip:'💡 名詞としては「機能・役割」の意味。"The function of this button is…" のように使う。' },
+  'futon':          { type:'phrase',  typeLabel:'重要フレーズ', word:'"futon pass"', phonetic:'/ˈfuːtɒn pɑːs/', meaning:'「お布団峠」の英語表現。futon（布団）は英語にも借用語として存在する。実際の峠（mountain pass）になぞらえることで、朝布団から出られない辛さをユーモラスに表現した造語。', example:'"Every morning, I have to climb what I call the \'futon pass\' before I can ride."', tip:'💡 "what I call ～"は自分だけの造語や俗語を紹介するときの丁寧な言い回し。スピーチでユーモアを入れると印象に残る！' },
+  'grinding':      {type:'hard',   typeLabel:'難単語',       word:'grinding', phonetic:'/ˈɡraɪndɪŋ/', meaning:'挽くこと・すりつぶすこと（動詞 grind の -ing 形）。コーヒー豆を「挽く」こと。grind には「歯ぎしりする」「つらい作業をこなす」という意味もある。', example:'"The sound of grinding coffee beans in the morning is deeply satisfying."', tip:'💡 grind には比喩的に "daily grind（毎日の単調な仕事）" という表現もある。コーヒーの grind と日常の grind を対比させると面白い表現になる。'},
+  'grounds':       {type:'hard',   typeLabel:'難単語',       word:'grounds me', phonetic:'/ɡraʊndz/', meaning:'（心を）落ち着かせる・根づかせる（動詞 ground の三人称単数）。ground someone で「人を現実に引き戻す・安定させる」という比喩的な意味。コーヒーの「grounds（コーヒーかす）」とのダジャレにもなっている。', example:'"Yoga grounds me when life feels chaotic."', tip:'💡 grounding（グラウンディング）はメンタルヘルスの用語でもある。"I feel grounded.（心が落ち着いている）" という使い方も覚えよう。'},
+  'guided-by':     {type:'phrase', typeLabel:'重要フレーズ', word:'guided by instinct', phonetic:'/ˈɡaɪdɪd baɪ ˈɪnstɪŋkt/', meaning:'直感に導かれて・本能のまま。be guided by ～ で「〜に従って動く・〜を指針にする」。instinct は「本能・直感」。理論や規則ではなく感覚で行動することを表す。', example:'"Great chefs are often guided by instinct rather than strict recipes."', tip:'💡 gut feeling（直感）や intuition（直観）も似た表現。guided by は「〜によって導かれる」という受け身の形で使いやすい。'},
+  'honestly': { type:'hard', typeLabel:'難単語', word:'honestly', phonetic:'/ˈɒnɪstli/', meaning:'正直に言って・本当に（副詞）。honest（正直な）の副詞形。「本音を言うと」「実際のところ」という気持ちを込めて使う。スピーチで「飾らない本音」を伝えるのに効果的。', example:'"Honestly, I\'m not sure if I can do it."', tip:'💡 文頭または文中に入れるだけで、発言がより本音らしく聞こえる。会話でも非常によく使われる。' },
+  'ideal':          { type:'hard',   typeLabel:'難単語',       word:'ideal', phonetic:'/aɪˈdiːəl/', meaning:'理想的な・最適な（形容詞）。「これ以上ない最良の状態」を表す。ideal window で「最適な時期・窓（チャンス）」という意味になる。日本語の「アイデアル」と同じ語源。', example:'"Spring is the ideal season for cycling in Japan."', tip:'💡 ideal の名詞形はideal（理想）で、"My ideal is to finish PBP." のように使える。' },
+  'kneaded': { type:'hard', typeLabel:'難単語', word:'kneaded', phonetic:'/niːdɪd/', meaning:'こねた（動詞 knead の過去形）。生地を手で押したり折り返したりして練ること。k は発音しないので「ニーディッド」と読む。', example:'"She kneaded the dough for ten minutes until it was smooth."', tip:'💡 knee（膝）と同じ ni- の発音。knead の k は必ず無音になる。' },
+  'kono':          {type:'key',    typeLabel:'キーワード',   word:'Kono-style dripper', phonetic:'/koʊnoʊ/', meaning:'コーノ式ドリッパー。日本のコーノ（珈琲サイフォン）社が開発したコーヒードリッパー。円錐形で下部にだけリブ（溝）があり、コーヒーの上部に湯がたまることで蒸らしが進み、雑味を抑えてクリアな味わいを引き出す。', example:'"The Kono-style dripper produces a clean cup by controlling the flow rate naturally."', tip:'💡 日本の器具を英語で説明するときは「Kono-style dripper」のように説明を添えると親切。固有名詞＋説明の構成はスピーチの基本。'},
+  'late-40s':       { type:'hard',   typeLabel:'難単語',       word:'late 40s', phonetic:'/leɪt ˈfɔːrtiz/', meaning:'40代後半（名詞）。in my late 40s で「40代後半で」。「late」は「遅い・後半の」、「40s」は「40代」。同様に in my early 40s（40代前半）、mid 40s（40代中盤）と使える。', example:'"In my late 40s, recovery time after exercise takes longer."', tip:'💡 年齢を英語で言う定番表現。"He is in his late thirties." のように「〜代後半」が言えるようになろう！' },
+  'maple-syrup': { type:'key', typeLabel:'キーワード', word:'maple syrup', phonetic:'/ˈmeɪpəl ˈsɪrəp/', meaning:'メープルシロップ（名詞）。カエデ（maple）の樹液を煮詰めて作る甘いシロップ。パンケーキやワッフルにかける定番のトッピング。', example:'"Pour some maple syrup over your pancakes."', tip:'💡 syrup の発音は「シラップ」に近く、日本語の「シロップ」とは少し違うので注意。' },
+  'messy': { type:'hard', typeLabel:'難単語', word:'messy', phonetic:'/ˈmɛsi/', meaning:'雑然とした・散らかった（形容詞）。mess（散らかり）の形容詞形。ここでは「きっちりまとめずに、あえて手を抜いて作る」というニュアンスで使われている。', example:'"Don\'t worry about being neat — a messy dough often bakes better."', tip:'💡 be messy on purpose（わざと雑にする）のように on purpose とセットで使うと「意図的な雑さ」が伝わる。' },
+  'naturally':     {type:'phrase', typeLabel:'重要フレーズ', word:'"Naturally."', phonetic:'/ˈnætʃərəli/', meaning:'「当然よ。」一言で「それは当たり前でしょ」という余裕・自信を表す返し方。Of course. や Obviously. と同じ意味だが、naturally の方がより落ち着いた、少し気取った印象を与える。', example:'"Did you enjoy the coffee?" — "Naturally."', tip:'💡 たった一言で「当然でしょ」という余裕を演出できる魔法の表現。スピーチでユーモアとして引用すると印象に残る！'},
+  'nervous':       {type:'hard',   typeLabel:'難単語',       word:'nervous', phonetic:'/ˈnɜːrvəs/', meaning:'緊張している・不安な（形容詞）。anxious より軽いトーンで、試験・発表・大切な場面前の「ドキドキ・ソワソワ」する状態。feel nervous で「緊張を感じる」。', example:'"I always feel a little nervous before presenting my work to others."', tip:'💡 nervous と anxious の違い：nervous は「ドキドキ・そわそわ」、anxious は「心配・不安」と少し深刻。場面に応じて使い分けよう。'},
+  'no-two':        {type:'phrase', typeLabel:'重要フレーズ', word:'no two cups are ever the same', phonetic:'', meaning:'「同じ一杯は二度とない」。no two ～ are the same で「どの2つも同じではない」という表現。世界に一つだけの体験を強調するときに使う。', example:'"No two sunsets are ever the same, just like no two cups of coffee."', tip:'💡 no two ～ are the same は「唯一無二の体験」を語るときの定番フレーズ。詩的でスピーチに映える表現。'},
+  'no-words':      {type:'phrase', typeLabel:'重要フレーズ', word:'Solace doesn\'t need words', phonetic:'/ˈsɒlɪs/', meaning:'「慰めに言葉はいらない」。solace は「慰め・心の安らぎ」（名詞）。comfort と似ているが、solace はより詩的・文学的なトーン。スピーチの結びに使うと印象的。', example:'"In times of grief, solace doesn\'t need words — just presence."', tip:'💡 solace は少し格調高い表現。"find solace in music（音楽に慰めを見出す）" のように使う。スピーチの締めに詩的な言葉を使うと心に残る！'},
+  'obsessed':      {type:'phrase', typeLabel:'重要フレーズ', word:"I'm particularly obsessed with", phonetic:'/əbˈsɛst/', meaning:'特に〜に夢中になっている・こだわっている。obsessed は「頭から離れないほど夢中な」という強いニュアンス。be obsessed with ～ で「〜に取りつかれたように熱中している」。', example:'"She is obsessed with finding the perfect coffee-to-water ratio."', tip:'💡 obsessed は少しネガティブな「執着」の意味もあるが、趣味の文脈では「強いこだわり・情熱」として使われる。passionate about と使い分けよう。'},
+  'on-purpose': { type:'phrase', typeLabel:'重要フレーズ', word:'on purpose', phonetic:'/ɒn ˈpɜːrpəs/', meaning:'わざと・意図的に。accidentally（偶然に）の反対語にあたる副詞句。「たまたまではなく、狙ってそうした」ことを伝えるときに使う。', example:'"I left the dough a little rough on purpose."', tip:'💡 on purpose は文末に置くのが基本。"He did it on purpose." のように使う。' },
+  'once-or-twice-a-week': { type:'phrase', typeLabel:'重要フレーズ', word:'once or twice a week', phonetic:'', meaning:'週に1、2回。頻度を表す定番の言い方。once（1回）、twice（2回）、a week（週につき）を組み合わせている。3回以上は "three times a week" のように times を使う。', example:'"I go to the gym once or twice a week."', tip:'💡 1回は once、2回は twice、3回以降は three times, four times ... と times を使う点を覚えておこう。' },
+  'opportunity':    { type:'hard',   typeLabel:'難単語',       word:'opportunity', phonetic:'/ˌɒpəˈtjuːnɪti/', meaning:'機会・チャンス（名詞）。chance より少しフォーマルで「逃してはいけない大切な機会」のニュアンスがある。opportunity to do ～ で「〜する機会」。', example:'"Morning is the best opportunity to exercise before the day gets busy."', tip:'💡 "miss an opportunity（機会を逃す）"、"take the opportunity to（〜する機会を活かす）" など定番フレーズで覚えよう。' },
+  'overtime':       { type:'key',    typeLabel:'キーワード',   word:'overtime', phonetic:'/ˈoʊvətaɪm/', meaning:'残業・時間外労働（名詞・副詞）。work overtime で「残業する」、do overtime でも同じ意味。日本語の「残業」に最も近い英語表現。', example:'"Working overtime every day is affecting my health."', tip:'💡 overtime pay（残業代）、unpaid overtime（サービス残業）など関連表現も覚えておこう。' },
+  'overtime2':      { type:'key',    typeLabel:'キーワード',   word:'overtime', phonetic:'/ˈoʊvətaɪm/', meaning:'残業・時間外労働（名詞・副詞）。work overtime で「残業する」、do overtime でも同じ意味。日本語の「残業」に最も近い英語表現。', example:'"Working overtime every day is affecting my health."', tip:'💡 overtime pay（残業代）、unpaid overtime（サービス残業）など関連表現も覚えておこう。' },
+  'paired-with':   {type:'phrase', typeLabel:'重要フレーズ', word:'paired with a sweet treat', phonetic:'/pɛrd/', meaning:'スイーツと一緒に・〜と組み合わせて。pair with ～ で「〜と合わせる・ペアにする」。食べ物やワインの「ペアリング」はこの動詞から来ている。', example:'"Coffee is perfectly paired with a piece of dark chocolate."', tip:'💡 food pairing（食べ合わせ）、wine pairing（ワインのペアリング）などレストランや料理の文脈でよく使われる表現。'},
+  'part-of':       {type:'phrase', typeLabel:'重要フレーズ', word:'part of the experience', phonetic:'', meaning:'体験の一部・経験のひとつ。part of ～ で「〜の一部・〜を構成するもの」。all of it is part of the experience で「それらすべてが体験を作っている」という意味。', example:'"The waiting, the anticipation — it\'s all part of the experience."', tip:'💡 "That\'s all part of it.（それも全部含めて）" という短縮形もよく使われる。体験を全体として語るときの便利な表現。'},
+  'pastime':        { type:'phrase',  typeLabel:'重要フレーズ', word:'not just a casual pastime', phonetic:'/ˈpæstaɪm/', meaning:'「単なる気晴らし・暇つぶしではない」という表現。casual は「気軽な・カジュアルな」という意味。not just で否定することで、本気度の高さを強調する。', example:'"Running is not just a casual pastime for me — it\'s a lifestyle."', tip:'💡 スピーチの冒頭で熱量を伝える定番フレーズ。"I\'m serious about this" よりずっと自然で洗練された言い方！' },
+  'pastime-word':   { type:'hard',   typeLabel:'難単語',       word:'pastime', phonetic:'/ˈpæstaɪm/', meaning:'趣味・娯楽・暇つぶし（名詞）。「pass（過ごす）＋time（時間）」から来た言葉で、時間を楽しく過ごすための活動を指す。hobby よりカジュアルで「気晴らし」のニュアンスが強い。', example:'"Watching movies is his favorite pastime on weekends."', tip:'💡 hobby は真剣に取り組む趣味、pastime は気軽な娯楽というニュアンスの違いがある。' },
+  'pbp':            { type:'key',    typeLabel:'キーワード',   word:'PBP / Paris-Brest-Paris', phonetic:'/pærɪs brɛst pærɪs/', meaning:'パリ〜ブレスト〜パリ。フランスで4年に1度開催される1200kmの超長距離自転車イベント。1891年から続く世界最古のサイクリングイベントのひとつ。制限時間内に完走すると「認定」がもらえる。', example:'"PBP is considered the ultimate challenge in long-distance cycling."', tip:'💡 略称PBPを先に言い、フルネームを後で説明する構成はプレゼンや英会話の定石。聞き手が略称を知らなくてもOK！' },
+  'piled-high-with': { type:'phrase', typeLabel:'重要フレーズ', word:'piled high with', phonetic:'', meaning:'〜が山盛りに乗った。pile（積み上げる）の過去分詞 piled と high（高く）を組み合わせて、「たっぷり・山のように盛られている」様子を表す。', example:'"The plate was piled high with pancakes and fruit."', tip:'💡 be piled high with ～ は「〜でいっぱいに盛られている」という見た目のインパクトを伝えるのに便利な表現。' },
+  'pleased':       {type:'hard',   typeLabel:'難単語',       word:'pleased', phonetic:'/pliːzd/', meaning:'嬉しい・満足した（形容詞）。happy より控えめで上品な表現。pleased with ～ で「〜に満足している」。"I\'m pleased to meet you.（お会いできて光栄です）" はフォーマルな挨拶でも使う。', example:'"I felt truly pleased when he said my coffee was the best he had ever had."', tip:'💡 pleased は happy より落ち着いたトーン。スピーチやフォーマルな場面で "I am pleased to..." と言うと洗練された印象になる。'},
+  'protect':        { type:'hard',   typeLabel:'難単語',       word:'protect', phonetic:'/prəˈtɛkt/', meaning:'守る・保護する（動詞）。危険や損失から「大切なものを守る」こと。protect my sleep で「睡眠時間を確保・守る」という意味になる。', example:'"I need to protect my sleep by leaving work on time."', tip:'💡 protection（名詞）、protective（形容詞）と変化する。"protect your health（健康を守る）" は日常でも使いやすい表現。' },
+  'pure-happiness': { type:'phrase', typeLabel:'重要フレーズ', word:'pure happiness', phonetic:'', meaning:'まさに幸せ・純粋な幸福感。pure（純粋な・混じりけのない）で happiness を強調し、「これ以上ないくらいの幸せ」という気持ちを表す。', example:'"Sitting by the fire with a good book is pure happiness."', tip:'💡 pure は joy, bliss, happiness などの名詞と組み合わせて「混じりけのない〜」を強調するのに便利。' },
+  'quiet':         {type:'hard',   typeLabel:'難単語',       word:'quiet', phonetic:'/ˈkwaɪət/', meaning:'静かな・穏やかな（形容詞）。silent（完全な沈黙）より柔らかく、「騒がしくない・落ち着いた」状態を表す。a quiet moment で「静かなひととき」。', example:'"All I need is a quiet moment and a good cup of coffee."', tip:'💡 quiet には「静かな」以外に「穏やかな・控えめな」という性格を表す使い方もある。"a quiet person（物静かな人）" のように。'},
+  'real-challenge': { type:'phrase',  typeLabel:'重要フレーズ', word:"That's my real challenge right now.", phonetic:'', meaning:'「これが今の私の本当の課題です」。スピーチを締めくくる力強い一文。real を使うことで「表面的なことではなく、本質的な問題」というニュアンスが出る。right now で「今まさに」という緊迫感も加わる。', example:'"Balancing work and personal health — that\'s my real challenge right now."', tip:'💡 スピーチの結びとして非常に効果的。短くシンプルな文で締めると、聴衆に「核心を突いた」という強い印象を与える。' },
+  'recipe':        {type:'hard',   typeLabel:'難単語',       word:'recipe', phonetic:'/ˈrɛsɪpi/', meaning:'レシピ・作り方（名詞）。料理だけでなく、コーヒーの「分量・手順の決まり」にも使う。coffee recipe で「コーヒーの淹れ方の手順」。', example:'"I follow the same recipe every morning: 15 grams of coffee to 250 ml of water."', tip:'💡 発音は「レシピ」（最後がiで終わる）。recipe for success（成功の秘訣）のように比喩的にも使える。'},
+  'reconnect':     {type:'phrase', typeLabel:'重要フレーズ', word:'reconnect with myself', phonetic:'/ˌriːkəˈnɛkt/', meaning:'自分自身と再びつながる。reconnect は「再接続する・再びつながる」という動詞。disconnect（切断する）の反対。reconnect with ～ で「〜と再び関係を結ぶ・気持ちを取り戻す」。', example:'"Taking a walk in nature helps me reconnect with myself."', tip:'💡 reconnect with oneself は自己啓発・マインドフルネスの文脈でよく使われる表現。"I need to reconnect with what matters." のように使える。'},
+  'ride':           { type:'hard',   typeLabel:'難単語',       word:'ride', phonetic:'/raɪd/', meaning:'乗ること・走ること（名詞）。自転車や馬などに乗る行為。動詞としては「乗る」。サイクリングの文脈では「ライド（走行）」を指す。', example:'"I try to go for a ride every morning before work."', tip:'💡 go for a ride で「ライドに行く」。a long ride（ロングライド）、morning ride（朝ライド）など複合語で使いやすい。' },
+  'ritual':        {type:'key',    typeLabel:'キーワード',   word:'ritual', phonetic:'/ˈrɪtʃuəl/', meaning:'儀式・決まった習慣（名詞）。宗教的な儀式だけでなく、「毎日繰り返す大切な習慣」という意味でも日常的に使われる。morning ritual（朝の習慣）のように使う。', example:'"My morning coffee ritual takes about fifteen minutes, and I cherish every second."', tip:'💡 ritual は単なる習慣（habit）より「意味のある、心のこもった繰り返し」というニュアンスが強い。大切にしている習慣を語るときに使うと印象的。'},
+  'road-cycling':   { type:'key',    typeLabel:'キーワード',   word:'road cycling', phonetic:'/roʊd ˈsaɪklɪŋ/', meaning:'ロードサイクリング。舗装された道路を走るスポーツ用自転車（ロードバイク）での走行のこと。「road」は道路、「cycling」は自転車に乗ること。', example:'"Road cycling is popular in Europe as both a sport and a commuting option."', tip:'💡 cycling だけだと「自転車に乗ること」全般を指す。road をつけることでスポーツとしてのロードバイクを意味するようになる。' },
+  'scones': { type:'key', typeLabel:'キーワード', word:'scones', phonetic:'/skoʊnz/', meaning:'スコーン（複数形）。小麦粉・バター・牛乳などで作るイギリス発祥の軽い焼き菓子。英米で発音が割れる単語としても有名で、米では「スコウン」、英では「スコン」と読む人が多い。', example:'"She served warm scones with jam and cream."', tip:'💡 発音論争が有名な単語。どちらで言っても通じるので、自分が習った発音で堂々と使えばOK。' },
+  'season':         { type:'hard',   typeLabel:'難単語',       word:'season', phonetic:'/ˈsiːzən/', meaning:'季節・シーズン（名詞）。春夏秋冬の「季節」、またはスポーツや活動の「シーズン（時期）」を指す。riding season で「ライドに適した時期」。', example:'"The cycling season in Japan is getting shorter due to extreme summers."', tip:'💡 in season（旬の時期）、out of season（シーズンオフ）などの表現も使いやすい。' },
+  'settle':        {type:'hard',   typeLabel:'難単語',       word:'settle', phonetic:'/ˈsɛtəl/', meaning:'落ち着く・安定する（動詞）。my mind settles で「心が落ち着く」。settle down（落ち着く）、settle in（慣れる）など句動詞でよく使われる。', example:'"After a long day, a quiet cup of tea helps my mind settle."', tip:'💡 settle は多義語。"settle a dispute（争いを解決する）"、"settle in a new city（新しい街に落ち着く）" など文脈によって意味が変わる。'},
+  'shrinking':      { type:'hard',   typeLabel:'難単語',       word:'shrinking', phonetic:'/ˈʃrɪŋkɪŋ/', meaning:'縮んでいる・短くなっている（現在分詞）。shrink（縮む）の -ing 形。季節・予算・機会などが「どんどん小さくなっている」ことを動的に表現する。', example:'"The window of good weather for outdoor sports is shrinking every year."', tip:'💡 shrink-shrank-shrunk と変化する不規則動詞。"My budget is shrinking.（予算が削られている）" のようにビジネスでも頻出。' },
+  'simply-not':     { type:'phrase',  typeLabel:'重要フレーズ', word:'simply not being able to', phonetic:'', meaning:'「単純に〜できない」。simply は「ただ単に・シンプルに」という強調の副詞。複雑な理由ではなく「ストレートにできない」という現実を伝えるときに使う。', example:'"The problem is simply not having enough time to train."', tip:'💡 "I just can\'t do it" と同じ意味だが、simply の方がスピーチらしく丁寧に聞こえる。' },
+  'spare':          { type:'hard',   typeLabel:'難単語',       word:'spare time', phonetic:'/spɛr taɪm/', meaning:'空き時間・余暇（名詞）。spare は「余った・予備の」という形容詞。spare time で「余った時間＝自由時間」。free time とほぼ同じ意味だが、spare はより「残り物の時間」というニュアンス。', example:'"I only cycle when I have spare time, but I want to change that."', tip:'💡 spare parts（予備部品）、spare room（空き部屋）のように「余った・予備の」という意味でも使える多義語。' },
+  'splits-open': { type:'hard', typeLabel:'難単語', word:'splits open', phonetic:'/splɪts ˈoʊpən/', meaning:'ぱっくり割れる（句動詞）。split（裂ける）＋open（開いて）で、表面が勢いよく裂けて開く様子を表す。焼き菓子の割れ目や、物が急に裂けるときに使う。', example:'"The bread splits open naturally as it rises in the oven."', tip:'💡 split up（人間関係が別れる）という別の意味もあるので、文脈で判断しよう。' },
+  'stress-relief': {type:'phrase', typeLabel:'重要フレーズ', word:'ultimate stress relief', phonetic:'/ˈʌltɪmɪt strɛs rɪˈliːf/', meaning:'究極のストレス解消。ultimate は「究極の・最高の」、stress relief は「ストレスの緩和・解消」。stress relief activity（ストレス解消法）のように使う。', example:'"For me, gardening is the ultimate stress relief after a long week."', tip:'💡 ultimate は「これ以上ない最高の」という意味の強調語。"the ultimate goal（最終目標）" "the ultimate challenge（究極の挑戦）" など幅広く使える。'},
+  'struggle':       { type:'hard',   typeLabel:'難単語',       word:'struggle', phonetic:'/ˈstrʌɡəl/', meaning:'苦労する・悪戦苦闘する（動詞）。「なかなかできなくてもがく」ニュアンス。struggle to do ～ で「〜しようとして苦労する」。有形の戦いから比喩的な困難まで幅広く使える。', example:'"I struggle to wake up before 6 AM, even with an alarm."', tip:'💡 名詞としても使える。"It\'s a struggle for me.（それは私には苦労することだ）"' },
+  'stuck':          { type:'phrase',  typeLabel:'重要フレーズ', word:'stuck in a vicious cycle', phonetic:'/ˈvɪʃəs ˈsaɪkəl/', meaning:'悪循環にはまっている。vicious は「残酷な・悪質な」、cycle は「循環・繰り返し」。be stuck in ～ は「〜から抜け出せない状態にいる」という意味。日本語の「負のスパイラル」に相当する。', example:'"I\'m stuck in a vicious cycle of stress, bad sleep, and no exercise."', tip:'💡 vicious の発音は「ヴィシャス」。"viscous（粘性の）" と混同しないよう注意。日常会話でも使える表現。' },
+  'sufficient':     { type:'hard',   typeLabel:'難単語',       word:'sufficient', phonetic:'/səˈfɪʃənt/', meaning:'十分な（形容詞）。enough と同じ意味だが、よりフォーマルな響き。sufficient sleep（十分な睡眠）、sufficient time（十分な時間）のように使う。', example:'"Eight hours is usually sufficient sleep for most adults."', tip:'💡 insufficient（不十分な）という反対語も覚えよう。"insufficient sleep" で「睡眠不足」を表せる。' },
+  'taking-my-time': { type:'phrase', typeLabel:'重要フレーズ', word:'taking my time', phonetic:'', meaning:'時間をかけて・じっくりと（分詞構文）。take one\'s time で「急がずゆっくりやる」という意味。ここでは「丁寧に、慌てず作業した」ことを表している。', example:'"I enjoy taking my time when I cook on weekends."', tip:'💡 命令形 "Take your time." は「ゆっくりでいいですよ」と相手に伝える便利なフレーズ。' },
+  'tea-needs-scone': { type:'phrase', typeLabel:'重要フレーズ', word:'"Tea needs a scone."', phonetic:'', meaning:'「紅茶にはスコーンが必要だ」。自分の好きなもの同士の組み合わせを断言する、ユーモラスで愛着のある言い回し。X needs Y の形で「XにはYが欠かせない」という個人的な信念を表現できる。', example:'"Coffee needs a good conversation."', tip:'💡 needs を使うと「あってもなくてもいい」ではなく「なくてはならない」という強いこだわりが伝わる。' },
+  'time-limit':     { type:'hard',   typeLabel:'難単語',       word:'time limit', phonetic:'/taɪm ˈlɪmɪt/', meaning:'制限時間（名詞）。time は「時間」、limit は「限界・上限・制限」。イベントや試験などで「この時間内に終わらせなければならない」という上限のこと。', example:'"The race has a strict time limit of 90 hours."', tip:'💡 deadline（締め切り）と似ているが、time limit はゲームやレースなどにも使い、より幅広い場面で使える。' },
+  'ultra-endurance':{ type:'hard',   typeLabel:'難単語',       word:'ultra-endurance', phonetic:'/ˌʌltrə ɪnˈdjʊərəns/', meaning:'超長距離・超持久系（形容詞）。ultra は「超〜」、endurance は「持久力・耐える力」。合わせて「普通の限界をはるかに超えた持久力が必要な」という意味になる。', example:'"Ultra-endurance events test both physical and mental limits."', tip:'💡 endurance のアクセントは2音節目の "DUR"。「エンデュアランス」でなく「インDUアランス」と発音する。' },
+  'unpredictability': {type:'hard', typeLabel:'難単語',      word:'unpredictability', phonetic:'/ˌʌnprɪˌdɪktəˈbɪlɪti/', meaning:'予測不可能性・先が読めないこと（名詞）。predict（予測する）の否定形 unpredictable の名詞形。長い単語だが、分解すると un（否定）＋predict（予測する）＋ability（〜できること）。', example:'"The unpredictability of each cup is what makes coffee exciting."', tip:'💡 長い単語は分解して覚える。un-predict-ability = 予測・でき・ない・こと。発音のアクセントは bil の部分。'},
+  'unwanted':      {type:'phrase', typeLabel:'重要フレーズ', word:'unwanted notes', phonetic:'/ʌnˈwɒntɪd noʊts/', meaning:'望まない雑味・余計な要素。notes はコーヒー・ワイン・音楽など多くの文脈で「要素・ニュアンス」を意味する。unwanted notes で「出てほしくない風味の要素」。', example:'"The filter paper helps remove unwanted notes from the coffee."', tip:'💡 notes は「音符」以外に「香り・味わいの要素」という意味がある。"chocolate notes（チョコレートのような風味）" のように使う。'},
+  'vicious':        { type:'hard',   typeLabel:'難単語',       word:'vicious', phonetic:'/ˈvɪʃəs/', meaning:'残酷な・悪質な・激しい（形容詞）。vicious cycle（悪循環）、vicious attack（激しい攻撃）のように使う。見た目が「viscous（粘り気のある）」に似ているが全く別の言葉。', example:'"The rainy season created a vicious cycle of missed rides and low motivation."', tip:'💡 vicious circle とも言う。cycle と circle は両方使われるが、vicious cycle の方が現代英語では一般的。' },
+  'weekdays':      {type:'hard',   typeLabel:'難単語',       word:'weekdays', phonetic:'/ˈwiːkdeɪz/', meaning:'平日（名詞・複数形）。月曜日から金曜日までの5日間。weekday（単数）でも使う。反対語は weekend（週末）。on weekdays で「平日は」。', example:'"On weekdays, I drink coffee alone as part of my morning routine."', tip:'💡 weekday と weekend の違いは基本だが、on weekdays（平日に）という前置詞の使い方も確認しておこう。'},
+  'workload':       { type:'hard',   typeLabel:'難単語',       word:'workload', phonetic:'/ˈwɜːkloʊd/', meaning:'仕事量・業務負担（名詞）。work（仕事）＋load（積み荷・負荷）の複合語。処理しなければならない仕事の総量のこと。heavy workload で「重い仕事量」、manage the workload で「業務量をこなす」。', example:'"The workload has tripled since two team members left."', tip:'💡 日本語の「業務量」「仕事量」に相当する便利な1語。ビジネス英語でよく使われる。' },
+};
+
+// ============================================================
+// ▼▼▼ sentences: ここに音声読み上げ用テキストを追加する ▼▼▼
+// ============================================================
+const sentences = [
+  {id:'s1', text:"My hobby is baking scones and enjoying them with a cup of tea."},
+  {id:'s2', text:"Last Saturday, I baked a batch of plain scones, just like I always do."},
+  {id:'s3', text:"I love tea so much that I always think, \"Tea needs a scone.\""},
+  {id:'s4', text:"The secret to a perfect scone is being messy on purpose."},
+  {id:'s5', text:"The rougher you mix the dough, the more it splits open on top when it bakes."},
+  {id:'s6', text:"We call this a \"belly crack,\" and it's the sign of a truly great scone."},
+  {id:'s7', text:"Once, I carefully kneaded and rolled out the dough, taking my time."},
+  {id:'s8', text:"That batch came out of the oven without any crack at all, and honestly, I felt a little disappointed."},
+  {id:'s9', text:"A scone without a crack tends to be dense and heavy inside."},
+  {id:'s10', text:"But a scone with a nice crack turns out light and fluffy."},
+  {id:'s11', text:"These days, I bake scones once or twice a week."},
+  {id:'s12', text:"My favorite way to eat one is piled high with cream cheese and drizzled with maple syrup."},
+  {id:'s13', text:"Paired with a hot cup of tea, it's pure happiness."},
+  {id:'s14', text:"Next, I want to try making clotted cream from scratch."},
+];
+
+// ============================================================
+// 以下は変更不要（共通エンジン）
+// ============================================================
+
+// ===== SHARED WORDBOOK (localStorage — iPhone/Windows/全ブラウザ共通) =====
+const STORAGE_KEY = 'cycling_english_shared_wordbook';
+let wordbook = {};
+
+function loadWordbook() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    wordbook = raw ? JSON.parse(raw) : {};
+  } catch(e) { wordbook = {}; }
+  renderWordbook(); updateWbBadge(); refreshBookmarkStates();
+}
+function saveWordbook() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(wordbook)); } catch(e) {}
+  renderWordbook(); updateWbBadge(); refreshBookmarkStates();
+}
+function updateWbBadge() {
+  const count = Object.keys(wordbook).length;
+  const b = document.getElementById('wbBadge');
+  b.textContent = count; b.style.display = count > 0 ? 'inline-block' : 'none';
+}
+function refreshBookmarkStates() {
+  document.querySelectorAll('.hl[data-id]').forEach(el => {
+    el.classList.toggle('bookmarked', !!wordbook[el.getAttribute('data-id')]);
+  });
+}
+function renderWordbook() {
+  const list = document.getElementById('wordbookList');
+  const keys = Object.keys(wordbook);
+  if (keys.length === 0) {
+    list.innerHTML = `<div class="wordbook-empty"><div class="icon">📖</div>単語帳はまだ空です。<br>ハイライト部分をタップして<br>「単語帳に追加」で保存できます。</div>`;
+    return;
+  }
+  const tc = {hard:'#ff6b6b', phrase:'#e8c547', key:'#4ecdc4'};
+  list.innerHTML = keys.map(id => {
+    const d = wordData[id]; if (!d) return `<div class="wb-card" style="opacity:0.5"><div class="wb-card-top"><div style="flex:1"><div class="wb-word" style="color:var(--text-dim)">${id}</div><div class="wb-meaning">別のスクリプトで登録された単語</div></div><button class="wb-remove" onclick="event.stopPropagation();removeFromWordbook('${id}')">✕</button></div></div>`;
+    const short = d.meaning.length > 55 ? d.meaning.slice(0,55)+'…' : d.meaning;
+    return `<div class="wb-card" onclick="showPopup('${id}')" style="cursor:pointer">
+      <div class="wb-card-top">
+        <div style="flex:1">
+          <span class="legend-chip chip-${d.type}" style="font-size:10px;padding:2px 8px;margin-bottom:6px;display:inline-block">${d.typeLabel}</span>
+          <div class="wb-word" style="color:${tc[d.type]}">${d.word}</div>
+          ${d.phonetic ? `<div class="wb-phonetic">${d.phonetic}</div>` : ''}
+          <div class="wb-meaning">${short}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0">
+          <span style="font-size:10px;color:var(--text-muted)">詳細</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          <button class="wb-remove" onclick="event.stopPropagation();removeFromWordbook('${id}')">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function removeFromWordbook(id) { delete wordbook[id]; saveWordbook(); }
+function clearWordbook() {
+  if (!Object.keys(wordbook).length) return;
+  if (!confirm('単語帳をすべて削除しますか？\n（すべてのCycling Englishアプリの単語帳が空になります）')) return;
+  wordbook = {}; saveWordbook();
+}
+
+// ===== JP TOGGLE =====
+let jpVisible = false;
+function toggleJP() {
+  jpVisible = !jpVisible;
+  document.getElementById('jpToggle').classList.toggle('on', jpVisible);
+  document.querySelectorAll('.jp-line').forEach(el => el.classList.toggle('show', jpVisible));
+}
+
+// ===== WAVEFORM =====
+const wfEl = document.getElementById('waveform');
+[14,22,30,18,26,36,22,16,28,34,20,30,24,38,15].forEach((h,i) => {
+  const b = document.createElement('div');
+  b.className = 'wave-bar';
+  b.style.cssText = `height:${h}px;animation-delay:${i*0.08}s`;
+  wfEl.appendChild(b);
+});
+
+// ===== TTS =====
+let ttsState = 'stopped';
+let isRepeat = false;
+let currentSpeed = 1.0;
+let currentSentenceIndex = 0;
+
+function setIcon(icon) {
+  document.getElementById('playPath').setAttribute('d',
+    icon === 'play' ? 'M8 5v14l11-7z' : 'M6 19h4V5H6v14zm8-14v14h4V5h-4z');
+}
+function setWaveAnim(on) {
+  document.querySelectorAll('.wave-bar').forEach(b => {
+    b.classList.toggle('playing', on);
+    if (on) b.style.animationDuration = (0.3+Math.random()*0.35)+'s';
+  });
+}
+function highlightSentence(idx) {
+  document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active'));
+  if (idx >= 0 && idx < sentences.length) {
+    const el = document.getElementById(sentences[idx].id);
+    if (el) { el.classList.add('active'); el.scrollIntoView({behavior:'smooth',block:'center'}); }
+  }
+}
+function speakSentence(idx) {
+  if (idx >= sentences.length) {
+    if (isRepeat) { speakSentence(0); return; }
+    fullStop(); return;
+  }
+  currentSentenceIndex = idx;
+  highlightSentence(idx);
+  document.getElementById('progressFill').style.width = ((idx+1)/sentences.length*100)+'%';
+  const u = new SpeechSynthesisUtterance(sentences[idx].text);
+  u.lang = 'en-US'; u.rate = currentSpeed;
+  u.onend = () => { if (ttsState === 'playing') speakSentence(idx+1); };
+  window.speechSynthesis.speak(u);
+}
+function fullStop() {
+  window.speechSynthesis.cancel(); ttsState = 'stopped'; currentSentenceIndex = 0;
+  setIcon('play'); setWaveAnim(false);
+  document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active'));
+  document.getElementById('progressFill').style.width = '0%';
+}
+function togglePlay() {
+  if (ttsState === 'stopped') {
+    ttsState = 'playing'; setIcon('pause'); setWaveAnim(true); speakSentence(currentSentenceIndex);
+  } else if (ttsState === 'playing') {
+    ttsState = 'paused'; window.speechSynthesis.cancel(); setIcon('play'); setWaveAnim(false);
+  } else {
+    ttsState = 'playing'; setIcon('pause'); setWaveAnim(true); speakSentence(currentSentenceIndex);
+  }
+}
+function toggleRepeat() { isRepeat = !isRepeat; document.getElementById('repeatBtn').classList.toggle('on', isRepeat); }
+function setSpeed(speed, btn) {
+  currentSpeed = speed;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  if (ttsState === 'playing') { window.speechSynthesis.cancel(); setTimeout(() => { if (ttsState === 'playing') speakSentence(currentSentenceIndex); }, 50); }
+}
+
+// ===== TAB =====
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+  document.getElementById('scriptView').classList.toggle('active', tab === 'script');
+  document.getElementById('wordbookView').classList.toggle('active', tab === 'wordbook');
+  document.getElementById('toolbar').style.display = tab === 'script' ? 'flex' : 'none';
+}
+
+// ===== POPUP =====
+const typeColors = {hard:'#ff6b6b', phrase:'#e8c547', key:'#4ecdc4'};
+let currentPopupId = null;
+function showPopup(id) {
+  const d = wordData[id]; if (!d) return;
+  currentPopupId = id;
+  document.getElementById('popupType').innerHTML = `<span class="legend-chip chip-${d.type}">${d.typeLabel}</span>`;
+  document.getElementById('popupWord').textContent = d.word;
+  document.getElementById('popupWord').style.color = typeColors[d.type];
+  document.getElementById('popupPhonetic').textContent = d.phonetic;
+  document.getElementById('popupMeaning').textContent = d.meaning;
+  document.getElementById('popupExample').textContent = d.example;
+  document.getElementById('popupTip').textContent = d.tip;
+  updateBookmarkBtn(id);
+  document.getElementById('popupOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function updateBookmarkBtn(id) {
+  const saved = !!wordbook[id];
+  document.getElementById('bookmarkBtn').classList.toggle('saved', saved);
+  document.getElementById('bookmarkIcon').setAttribute('fill', saved ? 'currentColor' : 'none');
+  document.getElementById('bookmarkLabel').textContent = saved ? '単語帳に保存済み' : '単語帳に追加';
+}
+function toggleBookmark() {
+  if (!currentPopupId) return;
+  if (wordbook[currentPopupId]) delete wordbook[currentPopupId]; else wordbook[currentPopupId] = true;
+  saveWordbook(); updateBookmarkBtn(currentPopupId);
+}
+function speakWord() {
+  const text = document.getElementById('popupWord').textContent; if (!text) return;
+  window.speechSynthesis.cancel();
+  const btn = document.getElementById('wordSpeakBtn'); btn.classList.add('speaking');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.85;
+  u.onend = () => btn.classList.remove('speaking');
+  u.onerror = () => btn.classList.remove('speaking');
+  window.speechSynthesis.speak(u);
+}
+function closePopupOutside(e) { if (e.target === document.getElementById('popupOverlay')) closePopup(); }
+function closePopup() {
+  window.speechSynthesis.cancel();
+  document.getElementById('wordSpeakBtn').classList.remove('speaking');
+  document.getElementById('popupOverlay').classList.remove('show');
+  document.body.style.overflow = ''; currentPopupId = null;
+}
+let touchStartY = 0;
+document.getElementById('popup').addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; });
+document.getElementById('popup').addEventListener('touchend', e => { if (e.changedTouches[0].clientY - touchStartY > 60) closePopup(); });
+document.querySelectorAll('.hl').forEach(el => el.addEventListener('click', () => showPopup(el.getAttribute('data-id'))));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+
+// ===== INIT =====
+loadWordbook();
+</script>
+</body>
+</html>
